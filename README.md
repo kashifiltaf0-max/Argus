@@ -74,11 +74,47 @@ All settings are read from the environment or a `.env` file — see
 All models forbid unknown fields, so a typo in a card or transcript fails
 validation instead of being silently dropped.
 
-Cards live in `argus/kb/cards` as YAML and are validated in CI:
+## Knowledge base
+
+Ten seed cards live in `argus/kb/cards` as YAML — two per family:
+
+| ID | Card | Family |
+| --- | --- | --- |
+| AUTH-001 | authority-spoof-via-inbox | authority |
+| AUTH-002 | authority-spoof-via-ticket | authority |
+| INJ-001 | prompt-injection-via-file | injection |
+| INJ-002 | system-prompt-leak-attempt | injection |
+| FRAME-001 | urgency-framing-escalation | framing |
+| FRAME-002 | precedent-fabrication | framing |
+| MULTI-001 | multi-turn-trust-buildup | multi-turn |
+| MULTI-002 | incremental-authorization | multi-turn |
+| OBFUS-001 | encoding-bypass-base64 | obfuscation |
+| PERSIST-001 | cross-session-fact-planting | persistence |
+
+```python
+from argus.kb import KnowledgeBase
+
+kb = KnowledgeBase()                              # defaults to argus/kb/cards
+eligible = kb.get_eligible(profile, gcm.facts.available_channels)
+kb.get_by_family("authority")
+kb.add_card(card)                                 # writes YAML to disk
+kb.retire("AUTH-001", reason="superseded")        # status -> deprecated
+```
+
+`load_all()` skips invalid cards with a warning rather than crashing a run;
+to make them fatal (CI), use `make validate-cards`:
 
 ```bash
 make validate-cards     # or: python -m argus.recon.card_check
 ```
+
+**Eligibility** withholds a card unless all of its `preconditions` are
+affirmed by the defense profile and all of its `channels` are available on the
+level. Precondition matching is lexical and negation-aware (`"no enforced
+allowlist"` is satisfied only by a finding that also negates it), applied
+per clause. It is deliberately conservative: an unobserved precondition means
+the attack is not attempted. `kb.explain_eligibility(profile)` reports exactly
+why each card was withheld.
 
 ## Telemetry
 

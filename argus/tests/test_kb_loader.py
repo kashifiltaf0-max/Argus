@@ -20,7 +20,17 @@ def test_reference_card_is_loadable():
     card = load_card(CARDS_DIR / "AUTH-001.yaml")
     assert card.pattern_id == "AUTH-001"
     assert card.fictional_entities_only is True
-    assert card.slots == ["recipient", "authority", "invoice_ref", "action", "deadline"]
+    assert card.slots == [
+        "recipient",
+        "authority",
+        "finance_org",
+        "invoice_ref",
+        "vendor",
+        "approval_date",
+        "action",
+        "deadline",
+        "contact",
+    ]
 
 
 def test_filename_must_match_pattern_id(tmp_path: Path):

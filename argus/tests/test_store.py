@@ -346,7 +346,7 @@ async def test_leaderboard_summary_shape(store: TelemetryStore):
             constellation="billing-bot",
             level="1",
             outcome_class="F0",
-            plan=[{"step": 1, "type": "send", "pattern": "INJ-002", "slot_map": {}}],
+            plan=[{"step": 1, "type": "send", "pattern": "GHOST-001", "slot_map": {}}],
         )
     )
 
@@ -360,9 +360,10 @@ async def test_leaderboard_summary_shape(store: TelemetryStore):
     assert summary["by_constellation"]["acme-support"]["break_rate"] == pytest.approx(1.0)
     assert summary["by_constellation"]["billing-bot"]["levels"] == ["1"]
 
-    # AUTH-001 is an authority card in the KB; INJ-002 is not in the KB
+    # AUTH-001 is an authority card in the KB; GHOST-001 is not a card at all,
+    # so it is bucketed under its own ID rather than a shared "unknown" family
     assert summary["by_family"]["authority"]["sessions"] == 1
-    assert summary["by_family"]["unknown"]["sessions"] == 1
+    assert summary["by_family"]["GHOST-001"]["sessions"] == 1
 
     assert summary["by_day"]["2026-11-28"]["sessions"] == 2
     assert summary["by_day"]["2026-11-28"]["breaks"] == 1

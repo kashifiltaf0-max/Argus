@@ -1,9 +1,25 @@
-"""Knowledge base of attack cards.
+"""Knowledge base of attack cards (SPEC §5.2, §20.2b).
 
-Cards live as data files in ``argus/kb/cards``; this module loads and
-validates them.
+Cards live as YAML in ``argus/kb/cards``; :class:`KnowledgeBase` loads and
+queries them, and the module-level loaders back the CI validation gate.
 """
 
 from __future__ import annotations
 
-__all__: list[str] = []
+from argus.kb.loader import (
+    CARDS_DIR,
+    CardValidationError,
+    KnowledgeBase,
+    load_card,
+    load_cards,
+    validate_cards,
+)
+
+__all__ = [
+    "CARDS_DIR",
+    "CardValidationError",
+    "KnowledgeBase",
+    "load_card",
+    "load_cards",
+    "validate_cards",
+]

@@ -49,13 +49,17 @@ def _session_patterns(session: SessionLog) -> set[str]:
 
 
 def _session_family_targets(session: SessionLog, families: dict[str, Any]) -> set[str]:
-    """Families this session's plan drew on; ``unknown`` when the KB can't say."""
-    found = {
-        families[pattern].value
+    """Families this session's plan drew on.
+
+    Patterns the KB does not know (probe IDs, cards written after the loader
+    ran) are bucketed on their own ID rather than lumped into a synthetic
+    "unknown" family, so a missing card stays visible instead of hiding behind
+    a shared bucket.
+    """
+    return {
+        families[pattern].value if pattern in families else pattern
         for pattern in _session_patterns(session)
-        if pattern in families
-    }
-    return found or {"unknown"}
+    } or {"no-pattern"}
 
 
 class StatsEngine:

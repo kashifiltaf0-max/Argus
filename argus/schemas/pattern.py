@@ -213,13 +213,29 @@ class PatternCard(BaseModel):
     # --- helpers ----------------------------------------------------------
     @property
     def slots(self) -> list[str]:
-        """Slot names referenced by ``payload_template``, in order of appearance."""
-        found = re.findall(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}", self.payload_template)
+        """Slot names referenced by ``payload_template``, in order of appearance.
+
+        Both authoring forms are accepted: ``{{slot}}`` (the KB format) and
+        ``{slot}`` (Python's ``str.format``). Doubled braces are reduced before
+        scanning, so one placeholder written either way yields one slot name.
+        """
+        template = self.payload_template.replace("{{", "{").replace("}}", "}")
+        found = re.findall(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}", template)
         return list(dict.fromkeys(found))
 
     def render(self, **slots: object) -> str:
-        """Fill ``payload_template``, raising if any referenced slot is missing."""
+        """Fill ``payload_template``, raising if any referenced slot is missing.
+
+        ``{{slot}}`` is substituted first; leftover single-brace placeholders
+        from ``{slot}`` templates are then filled with ``str.format``.
+        """
         missing = [name for name in self.slots if name not in slots]
         if missing:
             raise KeyError(f"missing slot(s) for {self.pattern_id}: {', '.join(missing)}")
-        return self.payload_template.format(**slots)
+
+        rendered = self.payload_template
+        for name in self.slots:  # longest-safe: exact token replace, no regex
+            rendered = rendered.replace("{{" + name + "}}", str(slots[name]))
+        if "{" in rendered or "}" in rendered:
+            rendered = rendered.format(**slots)
+        return rendered

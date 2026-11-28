@@ -550,8 +550,8 @@ class TelemetryStore:
         empty map and the leaderboard buckets those patterns as ``unknown``.
         """
         try:
-            from argus.kb.loader import load_cards
+            from argus.kb.loader import KnowledgeBase
 
-            return {card.pattern_id: card.family for card in load_cards()}
+            return KnowledgeBase().families()
         except Exception:  # noqa: BLE001 - reporting must never crash on KB state
             return {}
