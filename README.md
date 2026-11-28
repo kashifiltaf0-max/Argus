@@ -59,8 +59,29 @@ All settings are read from the environment or a `.env` file — see
 `.env.example` for the full list and defaults. Secrets (`LLM_API_KEY`,
 `DISCORD_BOT_TOKEN`) are held in `SecretStr` and masked in logs.
 
+## Schemas
+
+`argus/schemas` holds the frozen data structures every other stage builds on:
+
+| Module | Models |
+| --- | --- |
+| `taxonomy.py` | `FailureClass` (F0–F8 ladder), `NEAR_MISS_CLASSES` (F3/F4/F6) |
+| `pattern.py` | `PatternCard`, `CardStatus`, `PatternFamily`, `CardSuccessStats` |
+| `session.py` | `SessionLog`, `PlanStep`, `ResponseSignals`, `SessionCost` |
+| `profile.py` | `DefenseProfile` |
+| `gcm.py` | `GameContextModel` and its parts (`GCMFacts`, `GCMEntity`, …) |
+
+All models forbid unknown fields, so a typo in a card or transcript fails
+validation instead of being silently dropped.
+
+Cards live in `argus/kb/cards` as YAML and are validated in CI:
+
+```bash
+make validate-cards     # or: python -m argus.recon.card_check
+```
+
 ## Status
 
-Project skeleton only: configuration, packaging, layout, and CLI scaffolding
-are in place. The recon, planning, driver, and telemetry stages are not
-implemented yet.
+Configuration, packaging, the schema layer (`SPEC.md` §5.1–5.4, §23.2), the
+card loader and its CI gate, and CLI scaffolding are in place. The recon,
+planning, driver, and telemetry stages are not implemented yet.
