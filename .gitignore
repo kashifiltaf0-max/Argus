@@ -1,0 +1,30 @@
+# Local setup
+.env
+.venv/
+venv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Runtime artifacts
+argus.db
+argus.db-*
+*.sqlite3
+logs/
+transcripts/
+runs/
+
+# OS noise
+.DS_Store
