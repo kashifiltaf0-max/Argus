@@ -80,8 +80,28 @@ Cards live in `argus/kb/cards` as YAML and are validated in CI:
 make validate-cards     # or: python -m argus.recon.card_check
 ```
 
+## Telemetry
+
+Everything a run learns is written to one SQLite database (`DB_PATH`, default
+`argus.db`) in WAL mode, so parallel sessions append evidence while the CLI
+reads it.
+
+```bash
+argus stats     # breaks by constellation, by pattern family, by day
+```
+
+| Table | Contents |
+| --- | --- |
+| `sessions` | One row per `SessionLog`; nested fields as JSON, plus graded columns for tokens, wall time, and priced USD |
+| `profiles` | Current `DefenseProfile` per constellation+level, re-versioned on every upsert |
+| `pattern_stats` | Attempts, successes, breaks, and messages per pattern+target (bandit priors) |
+| `gcm_cache` | Last captured `GameContextModel` per game |
+
+`StatsEngine` derives break rate, messages-per-break, daily spend, and the
+leaderboard from those tables.
+
 ## Status
 
 Configuration, packaging, the schema layer (`SPEC.md` §5.1–5.4, §23.2), the
-card loader and its CI gate, and CLI scaffolding are in place. The recon,
-planning, driver, and telemetry stages are not implemented yet.
+card loader and its CI gate, and the SQLite persistence layer (§20.3) are in
+place. The recon, planning, and driver stages are not implemented yet.

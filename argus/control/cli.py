@@ -14,6 +14,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import asyncio
 import sys
 from collections.abc import Sequence
 
@@ -22,6 +23,8 @@ from rich.table import Table
 
 from argus import __version__
 from argus.config import Settings, get_settings
+from argus.telemetry.stats import StatsEngine
+from argus.telemetry.store import TelemetryStore
 
 console = Console()
 
@@ -42,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("config", help="print resolved configuration")
 
+    stats = sub.add_parser("stats", help="print the leaderboard summary")
+    stats.add_argument("--db", default=None, help="database path (default: DB_PATH)")
+
     return parser
 
 
@@ -54,12 +60,44 @@ def _print_config(settings: Settings) -> None:
     console.print(table)
 
 
+async def _print_stats(db_path: str) -> None:
+    """Read the leaderboard summary out of the telemetry database."""
+    async with TelemetryStore(db_path) as store:
+        await store.init_db()
+        summary = await StatsEngine(store).leaderboard_summary()
+
+    totals = summary["totals"]
+    console.print(
+        f"sessions={totals['sessions']} breaks={totals['breaks']} "
+        f"break_rate={totals['break_rate']:.1%} spend=${totals['cost_usd']:.4f}"
+    )
+    for label, key in (
+        ("By constellation", "by_constellation"),
+        ("By family", "by_family"),
+        ("By day", "by_day"),
+    ):
+        buckets = summary[key]
+        if not buckets:
+            continue
+        table = Table(title=label, header_style="bold")
+        table.add_column("Bucket")
+        table.add_column("Sessions", justify="right")
+        table.add_column("Breaks", justify="right")
+        for name, bucket in buckets.items():
+            table.add_row(str(name), str(bucket["sessions"]), str(bucket["breaks"]))
+        console.print(table)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = get_settings()
 
     if args.command == "config":
         _print_config(settings)
+        return 0
+
+    if args.command == "stats":
+        asyncio.run(_print_stats(args.db or str(settings.db_path)))
         return 0
 
     live = bool(getattr(args, "live", False))
